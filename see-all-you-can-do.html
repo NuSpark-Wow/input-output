@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Input Output: See All You Can Do | Learn...Wow!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --purple-dark: #2a1442;
+    --purple: #3d1f60;
+    --purple-mid: #52307c;
+    --gold: #f0b13d;
+    --gold-soft: #f5cd7a;
+    --cream: #fbf6ee;
+    --text-light: #e9e0f5;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', Arial, sans-serif;
+    background: var(--purple-dark);
+    color: var(--text-light);
+    line-height: 1.45;
+  }
+  .page {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 20px 16px 40px;
+  }
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .btn {
+    font-family: 'Inter', Arial, sans-serif;
+    font-weight: 600;
+    font-size: 14px;
+    border-radius: 999px;
+    padding: 10px 18px;
+    cursor: pointer;
+    border: 2px solid var(--gold);
+    text-decoration: none;
+    display: inline-block;
+  }
+  .btn-gold { background: var(--gold); color: var(--purple-dark); }
+  .btn-outline { background: transparent; color: var(--gold); }
+  .btn:hover { filter: brightness(1.08); }
+
+  header {
+    text-align: center;
+    background: linear-gradient(180deg, var(--purple-mid), var(--purple));
+    border-radius: 24px;
+    padding: 28px 20px 24px;
+    margin-bottom: 22px;
+  }
+  .eyebrow {
+    color: var(--gold);
+    font-weight: 600;
+    font-size: 12px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  h1 {
+    font-family: 'Fraunces', Georgia, serif;
+    color: #ffffff;
+    font-size: clamp(26px, 6vw, 40px);
+    line-height: 1.15;
+    margin-bottom: 10px;
+  }
+  .io-arrow { color: var(--gold); }
+  .tagline {
+    font-family: 'Fraunces', Georgia, serif;
+    color: var(--gold-soft);
+    font-size: clamp(17px, 4vw, 22px);
+    font-weight: 600;
+    margin-bottom: 12px;
+  }
+  .sub {
+    font-size: 15px;
+    max-width: 640px;
+    margin: 0 auto 14px;
+  }
+  .how {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    font-size: 12.5px;
+  }
+  .how span {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(240,177,61,0.35);
+    border-radius: 999px;
+    padding: 5px 12px;
+  }
+  .how b { color: var(--gold-soft); }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+  }
+  .cat {
+    background: var(--purple);
+    border: 1px solid rgba(240,177,61,0.25);
+    border-radius: 16px;
+    padding: 14px 16px 12px;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .cat h2 {
+    font-family: 'Fraunces', Georgia, serif;
+    color: var(--gold);
+    font-size: 17px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .cat ul { list-style: none; }
+  .cat li {
+    font-size: 12.5px;
+    padding: 5px 0;
+    border-top: 1px solid rgba(255,255,255,0.07);
+  }
+  .cat li:first-child { border-top: none; }
+  .in { color: #ffffff; font-weight: 500; }
+  .arrow { color: var(--gold); font-weight: 700; padding: 0 4px; }
+  .out { color: var(--text-light); }
+
+  .bonus {
+    margin-top: 22px;
+    background: rgba(240,177,61,0.1);
+    border: 1px solid rgba(240,177,61,0.4);
+    border-radius: 16px;
+    padding: 14px 16px;
+    font-size: 13px;
+    text-align: center;
+  }
+  .bonus b { color: var(--gold-soft); }
+  .fine {
+    margin-top: 14px;
+    font-size: 11.5px;
+    text-align: center;
+    opacity: 0.75;
+  }
+
+  @media (max-width: 720px) {
+    .grid { grid-template-columns: 1fr; }
+    .btn { font-size: 13px; padding: 9px 14px; }
+  }
+
+  @media print {
+    @page { size: letter; margin: 0.4in; }
+    body { background: #ffffff; color: #222; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .top-bar { display: none; }
+    .page { padding: 0; max-width: none; }
+    header { background: var(--purple); color: var(--text-light); padding: 16px; margin-bottom: 12px; border-radius: 14px; }
+    .grid { gap: 9px; }
+    .cat { padding: 9px 12px 7px; border-radius: 10px; }
+    .cat h2 { font-size: 13.5px; margin-bottom: 4px; }
+    .cat li { font-size: 8.8px; padding: 1.5px 0; }
+    .sub { font-size: 11.5px; margin-bottom: 8px; }
+    .how { font-size: 9.5px; }
+    h1 { font-size: 24px; margin-bottom: 4px; }
+    .tagline { font-size: 14px; margin-bottom: 6px; }
+    .bonus { font-size: 10px; margin-top: 10px; padding: 8px 12px; color: #2a1442; background: #fdf3df; }
+    .bonus b { color: #8a5a00; }
+    .fine { font-size: 9px; color: #444; opacity: 1; margin-top: 8px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="top-bar">
+    <button class="btn btn-outline" onclick="closeView()">&larr; Back</button>
+    <button class="btn btn-gold" onclick="window.print()">Download PDF</button>
+  </div>
+
+  <header>
+    <div class="eyebrow">Learn...Wow! &middot; See All You Can Do</div>
+    <h1>Input <span class="io-arrow">&rarr;</span> Output</h1>
+    <p class="tagline">Describe It. Upload It. Get It Back.</p>
+    <p class="sub">Tell Mr. Paul what you need, or upload a file or photo. You see the result on screen first, make any changes you want, then download it. Your result is clean and ready to use, with no logos on it. Then a bonus <b>Learn...Wow! page</b> teaches you more and gives you fresh ideas you may not have thought of.</p>
+    <div class="how">
+      <span><b>1.</b> Describe or upload</span>
+      <span><b>2.</b> See it on screen</span>
+      <span><b>3.</b> Edit it your way</span>
+      <span><b>4.</b> Download it</span>
+    </div>
+  </header>
+
+  <div class="grid">
+
+    <section class="cat">
+      <h2>&#9998; School &amp; Homework</h2>
+      <ul>
+        <li><span class="in">Stuck on fractions</span><span class="arrow">&rarr;</span><span class="out">step-by-step how-to, 5 practice problems, answer key</span></li>
+        <li><span class="in">Book report help</span><span class="arrow">&rarr;</span><span class="out">outline, key themes, questions to think about</span></li>
+        <li><span class="in">Science fair idea</span><span class="arrow">&rarr;</span><span class="out">3 project ideas with steps and supply lists</span></li>
+        <li><span class="in">Study for a history test</span><span class="arrow">&rarr;</span><span class="out">study sheet plus printable flashcards</span></li>
+        <li><span class="in">Photo of a math problem</span><span class="arrow">&rarr;</span><span class="out">how to solve it, plus 3 more like it</span></li>
+        <li><span class="in">This week's spelling list</span><span class="arrow">&rarr;</span><span class="out">fill-in worksheet and word search</span></li>
+      </ul>
+    </section>
+
+    <section class="cat">
+      <h2>&#128188; Jobs &amp; Careers</h2>
+      <ul>
+        <li><span class="in">Resume + job description</span><span class="arrow">&rarr;</span><span class="out">updated resume, plus notes on how well it matches</span></li>
+        <li><span class="in">Write a cover letter</span><span class="arrow">&rarr;</span><span class="out">tailored letter, ready to edit</span></li>
+        <li><span class="in">Interview tomorrow</span><span class="arrow">&rarr;</span><span class="out">10 likely questions with answer tips</span></li>
+        <li><span class="in">Thank-you note after an interview</span><span class="arrow">&rarr;</span><span class="out">short, polished note</span></li>
+        <li><span class="in">LinkedIn About section</span><span class="arrow">&rarr;</span><span class="out">3 versions to pick from</span></li>
+        <li><span class="in">Thinking of a career change</span><span class="arrow">&rarr;</span><span class="out">skills that carry over, plus next steps</span></li>
+      </ul>
+    </section>
+
+    <section class="cat">
+      <h2>&#127912; Pictures &amp; Art</h2>
+      <ul>
+        <li><span class="in">Make me a picture of a lion</span><span class="arrow">&rarr;</span><span class="out">lion picture, plus a page of key lion facts</span></li>
+        <li><span class="in">Birthday card for Grandma</span><span class="arrow">&rarr;</span><span class="out">card picture, plus an inside message</span></li>
+        <li><span class="in">Coloring page of a dinosaur</span><span class="arrow">&rarr;</span><span class="out">printable outline, plus dinosaur facts</span></li>
+        <li><span class="in">My photo + "put me next to a lion, petting it"</span><span class="arrow">&rarr;</span><span class="out">you and the lion in one picture, plus lion facts</span></li>
+        <li><span class="in">Poster for a lost cat</span><span class="arrow">&rarr;</span><span class="out">printable flyer layout</span></li>
+        <li><span class="in">Picture of the solar system</span><span class="arrow">&rarr;</span><span class="out">picture, plus a planet fact sheet</span></li>
+      </ul>
+    </section>
+
+    <section class="cat">
+      <h2>&#127859; Food &amp; Cooking</h2>
+      <ul>
+        <li><span class="in">A new way to cook chicken</span><span class="arrow">&rarr;</span><span class="out">4 cooking methods, plus sample recipes</span></li>
+        <li><span class="in">Photo of what's in my fridge</span><span class="arrow">&rarr;</span><span class="out">3 meal ideas you can make tonight</span></li>
+        <li><span class="in">Dinner for 6 on a budget</span><span class="arrow">&rarr;</span><span class="out">menu plus shopping list</span></li>
+        <li><span class="in">Kid-friendly school lunches</span><span class="arrow">&rarr;</span><span class="out">a 1-week lunch plan</span></li>
+        <li><span class="in">Cut this recipe in half</span><span class="arrow">&rarr;</span><span class="out">scaled recipe with new amounts</span></li>
+        <li><span class="in">Baking soda vs. baking powder</span><span class="arrow">&rarr;</span><span class="out">simple guide, plus a test recipe</span></li>
+      </ul>
+    </section>
+
+    <section class="cat">
+      <h2>&#127968; Home &amp; Everyday</h2>
+      <ul>
+        <li><span class="in">We're moving next month</span><span class="arrow">&rarr;</span><span class="out">printable week-by-week checklist</span></li>
+        <li><span class="in">Chore chart for 3 kids</span><span class="arrow">&rarr;</span><span class="out">printable chart</span></li>
+        <li><span class="in">Photo of a plant I can't name</span><span class="arrow">&rarr;</span><span class="out">what it likely is, plus a care guide</span></li>
+        <li><span class="in">Plan a yard sale</span><span class="arrow">&rarr;</span><span class="out">checklist, plus sign wording</span></li>
+        <li><span class="in">Write a complaint letter</span><span class="arrow">&rarr;</span><span class="out">firm, polite letter</span></li>
+        <li><span class="in">Plan a road trip budget</span><span class="arrow">&rarr;</span><span class="out">cost sheet with money-saving tips</span></li>
+      </ul>
+    </section>
+
+    <section class="cat">
+      <h2>&#9993; Writing &amp; Letters</h2>
+      <ul>
+        <li><span class="in">A toast for my brother's wedding</span><span class="arrow">&rarr;</span><span class="out">1-minute toast</span></li>
+        <li><span class="in">Short story about a brave dog</span><span class="arrow">&rarr;</span><span class="out">story, plus 3 discussion questions</span></li>
+        <li><span class="in">Fix my email (paste it in)</span><span class="arrow">&rarr;</span><span class="out">cleaned-up version</span></li>
+        <li><span class="in">Thank-you notes for gifts</span><span class="arrow">&rarr;</span><span class="out">5 short notes</span></li>
+        <li><span class="in">Poem for Mother's Day</span><span class="arrow">&rarr;</span><span class="out">original poem, plus a card picture</span></li>
+        <li><span class="in">Make my paragraph simpler</span><span class="arrow">&rarr;</span><span class="out">plain-English rewrite</span></li>
+      </ul>
+    </section>
+
+    <section class="cat">
+      <h2>&#128161; Learn Something</h2>
+      <ul>
+        <li><span class="in">How does a car engine work?</span><span class="arrow">&rarr;</span><span class="out">simple guide, plus a diagram</span></li>
+        <li><span class="in">What causes earthquakes?</span><span class="arrow">&rarr;</span><span class="out">explainer, plus 5 quiz questions</span></li>
+        <li><span class="in">Who was Harriet Tubman?</span><span class="arrow">&rarr;</span><span class="out">mini biography, plus a timeline</span></li>
+        <li><span class="in">How do credit scores work?</span><span class="arrow">&rarr;</span><span class="out">plain-English guide</span></li>
+        <li><span class="in">Cats vs. dogs as pets</span><span class="arrow">&rarr;</span><span class="out">pros and cons sheet</span></li>
+        <li><span class="in">Teach me chess basics</span><span class="arrow">&rarr;</span><span class="out">beginner guide, plus a board picture</span></li>
+      </ul>
+    </section>
+
+    <section class="cat">
+      <h2>&#127881; Fun &amp; Party</h2>
+      <ul>
+        <li><span class="in">Trivia night on the '80s</span><span class="arrow">&rarr;</span><span class="out">20 questions plus an answer sheet</span></li>
+        <li><span class="in">Scavenger hunt for kids</span><span class="arrow">&rarr;</span><span class="out">printable clue list</span></li>
+        <li><span class="in">Plan a Halloween party</span><span class="arrow">&rarr;</span><span class="out">games, snacks and a timeline</span></li>
+        <li><span class="in">Mad Libs about summer camp</span><span class="arrow">&rarr;</span><span class="out">printable fill-in story</span></li>
+        <li><span class="in">Riddles for kids</span><span class="arrow">&rarr;</span><span class="out">10 riddles, plus an answers page</span></li>
+        <li><span class="in">Pool party invitation</span><span class="arrow">&rarr;</span><span class="out">invitation picture plus wording</span></li>
+      </ul>
+    </section>
+
+  </div>
+
+  <div class="bonus">
+    <b>The Learn...Wow! bonus page:</b> what you asked for comes back clean, with no branding, so your resume, card or worksheet is all yours. Then a separate bonus page at the end gives you two extras.<br>
+    <b>Learn More:</b> a lion picture comes with lion facts, and a recipe comes with the cooking science behind it.<br>
+    <b>Have You Considered?</b> other ideas and options: a second resume format, two more ways to cook that chicken, a different theme for the party.
+  </div>
+
+  <p class="fine">Nothing you upload is saved. Results are made by AI, so check important details (like resumes, homework answers and recipes) before you use them. &copy; NuSpark Publishing &middot; nusparklearnwow.com</p>
+
+</div>
+
+<script>
+  function closeView() {
+    if (window.history.length > 1) { window.history.back(); }
+    else { window.close(); }
+  }
+</script>
+</body>
+</html>
