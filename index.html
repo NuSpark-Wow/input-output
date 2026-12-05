@@ -134,7 +134,7 @@
   h2 {
     font-family: 'Fraunces', Georgia, serif;
     color: #fff;
-    font-size: clamp(28px, 6vw, 38px);
+    font-size: clamp(24px, 5vw, 32px);
     line-height: 1.1;
     margin-bottom: 8px;
   }
@@ -142,9 +142,9 @@
   .tagline {
     font-family: 'Fraunces', Georgia, serif;
     color: var(--gold-soft);
-    font-size: clamp(16px, 3.6vw, 19px);
+    font-size: clamp(15px, 3.4vw, 18px);
     font-weight: 600;
-    margin-bottom: 16px;
+    margin-bottom: 4px;
   }
   .sub {
     font-size: clamp(15px, 3.8vw, 18px);
@@ -261,6 +261,8 @@
   }
   .enhanced b { color: var(--gold); }
   .btn-make { margin-top: 4px; }
+  .enh-sub { font-size: 14px; color: var(--text-light); margin: 0 auto 14px; max-width: 620px; }
+  .enh-sub b { color: var(--gold); }
   .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
   #ioInput { min-height: 84px; }
   .action-row { display:grid; grid-template-columns: repeat(4, auto); justify-content: center; gap: 10px; margin: 4px auto 12px; max-width: 760px; }
@@ -382,6 +384,7 @@
   <div class="eyebrow">Learn...Wow! Make It</div>
   <h2>Input <span class="arrow">&rarr;</span> Output</h2>
   <p class="tagline">Describe It. Upload It. Get It Back.</p>
+  <p class="enh-sub"><b>Enhanced AI:</b> get what you asked for, plus ideas you didn't think of.</p>
   <div id="ioForm">
     <label class="sr-only" for="ioInput">What do you need?</label>
     <textarea id="ioInput"></textarea>
@@ -415,8 +418,6 @@
   <div class="clarify" id="ioClarify"></div>
 
   <div class="out" id="ioOut"></div>
-
-  <p class="enhanced"><b>Enhanced AI:</b> you get what you asked for, plus ideas you didn't think of.</p>
 </section>
 
 <div class="lightbox" id="ioLightbox" onclick="if(event.target===this)closeLightbox()">
