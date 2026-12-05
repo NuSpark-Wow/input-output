@@ -840,9 +840,13 @@
   // ---------- grows the frame on the website to fit ----------
   function sendHeight() {
     requestAnimationFrame(() => {
-      try { window.parent.postMessage({ type: 'lwio-height', h: document.documentElement.scrollHeight }, '*'); } catch (e) {}
+      // measure the card itself, so the frame can shrink back as well as grow
+      const card = document.getElementById('ioCard');
+      const h = Math.ceil(card ? card.getBoundingClientRect().height : document.body.scrollHeight);
+      try { window.parent.postMessage({ type: 'lwio-height', h }, '*'); } catch (e) {}
     });
   }
+  if (window.ResizeObserver) { try { new ResizeObserver(sendHeight).observe(document.getElementById('ioCard')); } catch (e) {} }
   window.addEventListener('load', sendHeight);
   window.addEventListener('resize', sendHeight);
 </script>
