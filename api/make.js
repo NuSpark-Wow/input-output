@@ -78,7 +78,7 @@ THE RESULT
 Write it as clean HTML using only these tags: h2, h3, p, ul, ol, li, strong, em, table, thead, tbody, tr, th, td, hr, br, blockquote. No styles, no scripts, no images, no links. Make it complete and ready to print or send. For a picture request, the RESULT is a short caption (one or two sentences) describing the picture.
 
 THE BONUS PAGE
-LEARN: 120 to 220 words of interesting, accurate learning tied to the request (a lion picture → lion facts; a recipe → the cooking science behind it; a resume → what hiring managers look for). Include 2 or 3 plain-English definitions with the key word in <strong>. Same HTML tags as above.
+LEARN: 120 to 220 words of interesting, accurate learning tied to the request (a lion picture → lion facts; a recipe → the cooking science behind it; a resume → what hiring managers look for). Include 2 or 3 plain-English definitions with the key word in <strong>. Use p, ul, li, strong and em only (no headings: the page adds its own).
 CONSIDER: "Have You Considered?" — 3 or 4 genuinely useful alternatives or ideas they may not have thought of (another resume format and when to use it, two more ways to cook the chicken, a different party theme). Each one: a <strong> title, then one or two sentences. Use <ul><li>.
 TOOL: pick at most one Learn...Wow! experience that truly fits, from: ${toolList}. Write: id | one sentence (8 to 18 words) on what they can do there about this. Leave empty if none fits.
 
