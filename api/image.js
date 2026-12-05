@@ -49,6 +49,9 @@ export default async function handler(req, res) {
   const prompt = String(body.prompt || "").trim().slice(0, 3000);
   if (prompt.length < 5) return res.status(400).json({ error: "No picture description was given." });
   const photo = body.photo && /^image\/(png|jpeg|webp)$/.test(String(body.photo.type || "")) && body.photo.data ? body.photo : null;
+  // "Tweak It": the picture already made, plus what to change
+  const edit = body.edit && /^image\/(png|jpeg|webp)$/.test(String(body.edit.type || "")) && body.edit.data ? body.edit : null;
+  const change = String(body.change || "").trim().slice(0, 800);
 
   const day = new Date().toISOString().slice(0, 10);
   const gKey = `lwio:img:${day}`;
@@ -56,8 +59,16 @@ export default async function handler(req, res) {
     return res.status(429).json({ error: "We've made a lot of pictures today! Please come back tomorrow." });
   }
 
-  const parts = [{ text: prompt + "\n\nFamily-friendly. No text or words in the picture unless asked. No logos or watermarks." }];
-  if (photo) parts.push({ inline_data: { mime_type: photo.type, data: photo.data } });
+  let parts;
+  if (edit && change) {
+    parts = [
+      { text: `Edit this picture. Make this change: ${change}\nKeep everything else the same (same style, lighting and subjects) unless the change says otherwise. The original idea was: ${prompt}\nFamily-friendly. No logos or watermarks.` },
+      { inline_data: { mime_type: edit.type, data: edit.data } },
+    ];
+  } else {
+    parts = [{ text: prompt + "\n\nFollow the placement and details exactly as described. Family-friendly. No text or words in the picture unless asked. No logos or watermarks." }];
+    if (photo) parts.push({ inline_data: { mime_type: photo.type, data: photo.data } });
+  }
 
   try {
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${IMAGE_MODEL}:generateContent`, {

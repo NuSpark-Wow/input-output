@@ -1,7 +1,7 @@
 // Learn...Wow! Input → Output
 // Vercel serverless function. No packages needed.
 //
-// A visitor describes what they need (plus optional files, photos or an example link).
+// A visitor describes what they need (plus optional files, photos or a link).
 // Mr. Paul either asks up to 3 quick tap questions (when the request is vague),
 // or makes the result: a clean, unbranded deliverable, plus a separate bonus page
 // with "Learn More" and "Have You Considered?". If a picture is needed, the page
@@ -52,7 +52,7 @@ const TOOLS = {
 
 function rules(clarified) {
   const toolList = Object.entries(TOOLS).map(([id, [name]]) => `${id} (${name})`).join(", ");
-  return `You are Input → Output on the NuSpark Learn...Wow! learning site, run by Mr. Paul. People describe what they need, sometimes with files, photos or an example link, and you make it for them: a finished, ready-to-use result, plus a separate bonus page that teaches them more and gives them ideas they didn't think of.
+  return `You are Input → Output on the NuSpark Learn...Wow! learning site, run by Mr. Paul. People describe what they need, sometimes with files, photos or a link, and you make it for them: a finished, ready-to-use result, plus a separate bonus page that teaches them more and gives them ideas they didn't think of.
 
 WHAT YOU CAN MAKE
 Written things (worksheets, study sheets, flashcards, resumes, cover letters, letters, notes, stories, poems, toasts, recipes, meal plans, checklists, charts, schedules, guides, trivia sets, invitations wording) and pictures (made by a picture AI from a prompt you write). Never offer video, audio, music files, live prices, maps or anything you can't make.
@@ -67,7 +67,7 @@ RULES
 7. Accuracy first. If unsure of a fact, say so or leave it out.
 8. People type fast. Silently read past typos. Never mention their mistakes.
 9. The RESULT is the person's own: no Learn...Wow! or Mr. Paul branding, no mention of AI, no notes to the reader inside it unless they're [bracketed fill-ins].
-10. Example links: if an EXAMPLE section is included, match its style or format. If it says the link couldn't be opened, mention in NOTE that a screenshot works better.
+10. Links: if a LINK section is included, use it the way the request makes clear: a job posting is the job to tailor to, a recipe or article is source material, a picture or page they like is a style to match. If it says the link couldn't be opened, do your best from the request and say in NOTE that a screenshot or copy-and-paste of that page would work better.
 
 CLARIFYING
 ${clarified
@@ -83,7 +83,7 @@ CONSIDER: "Have You Considered?" — 3 or 4 genuinely useful alternatives or ide
 TOOL: pick at most one Learn...Wow! experience that truly fits, from: ${toolList}. Write: id | one sentence (8 to 18 words) on what they can do there about this. Leave empty if none fits.
 
 PICTURES
-If the request needs a picture, write IMAGE_PROMPT: a detailed prompt for the picture AI (subject, setting, style, lighting, mood, composition). If the person uploaded a photo that should appear in the picture (for example "put me next to a lion"), write USE_PHOTO: yes and describe in the prompt how to use the person from the attached photo, keeping their face and look the same. Otherwise USE_PHOTO: no. If no picture is needed, leave IMAGE_PROMPT empty.
+If the request needs a picture, write IMAGE_PROMPT: a detailed prompt for the picture AI. Start with the person's exact key details, word for word in meaning, especially where things are (on top of, inside, next to, holding), how many, and what each thing is doing. State placement plainly and literally (example: "A lion standing on the very top of the Empire State Building's spire platform, paws on the building itself"). Then add setting, style, lighting, mood and composition. If the person uploaded a photo that should appear in the picture (for example "put me next to a lion"), write USE_PHOTO: yes and describe in the prompt how to use the person from the attached photo, keeping their face and look the same. Otherwise USE_PHOTO: no. If no picture is needed, leave IMAGE_PROMPT empty.
 
 OUTPUT FORMAT — reply with ONLY these sections, each starting on its own line with the marker exactly as shown.
 
@@ -110,6 +110,16 @@ For make:
 ===IMAGE_PROMPT=== prompt or empty
 ===USE_PHOTO=== yes or no
 ===NOTE=== one short line for the person, or empty`;
+}
+
+
+function tweakRules() {
+  return `You are Input → Output on the NuSpark Learn...Wow! learning site. The person already has a result and wants changes. Apply exactly the changes they ask for and keep everything else the same. Same rules as before: family-friendly, never invent facts (on resumes use only their own facts), no branding, no mention of AI.
+Write the result as clean HTML using only: h2, h3, p, ul, ol, li, strong, em, table, thead, tbody, tr, th, td, hr, br, blockquote.
+Reply with ONLY:
+===TITLE=== the title (keep it unless they asked to change it)
+===RESULT===
+(the full updated HTML)`;
 }
 
 // ---------- helpers (same pattern as the Learn...Wow! Search Engine) ----------
@@ -159,29 +169,54 @@ async function whoIs(req, ip) {
   } catch { return "visitor"; } finally { clearTimeout(t); }
 }
 
-// Reads the example link: a picture link goes to Claude as a picture, a web page as plain text.
+// Reads the link they added: a picture link goes to Claude as a picture, a web page as plain text.
 async function readExample(url) {
-  if (!/^https?:\/\//i.test(url)) return { note: "The example link wasn't a full web address, so it couldn't be opened." };
+  if (!/^https?:\/\//i.test(url)) return { note: "The link wasn't a full web address, so it couldn't be opened." };
   try {
     const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 6000);
     const r = await fetch(url, { signal: ctl.signal, headers: { "User-Agent": "Mozilla/5.0 (LearnWow Input Output)" }, redirect: "follow" });
     clearTimeout(t);
-    if (!r.ok) return { note: "The example link couldn't be opened (the site blocked it or it's not public)." };
+    if (!r.ok) return { note: "The link couldn't be opened (the site blocked it or it's not public)." };
     const type = (r.headers.get("content-type") || "").toLowerCase();
     if (/^image\/(png|jpeg|gif|webp)/.test(type)) {
       const buf = Buffer.from(await r.arrayBuffer());
-      if (buf.length > 3.5 * 1024 * 1024) return { note: "The example picture was too big to open." };
+      if (buf.length > 3.5 * 1024 * 1024) return { note: "The linked picture was too big to open." };
       return { image: { media_type: type.split(";")[0], data: buf.toString("base64") } };
     }
-    const html = (await r.text()).slice(0, 400000);
-    const text = html
+    const html = (await r.text()).slice(0, 600000);
+    // Many sites (job boards, recipe sites, news) tuck the real details into hidden
+    // "structured data" for Google, even when the page itself loads by script. Read that first.
+    const extra = [];
+    for (const m of html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+      try {
+        const data = JSON.parse(m[1].trim());
+        const items = [].concat(data, data["@graph"] || []).flat();
+        items.forEach((it) => {
+          if (!it || typeof it !== "object") return;
+          const type = [].concat(it["@type"] || []).join(",");
+          if (!/JobPosting|Recipe|Article|NewsArticle|Product|HowTo|Event/i.test(type)) return;
+          const parts = [it.title || it.name || it.headline, it.hiringOrganization && it.hiringOrganization.name,
+            it.description, it.qualifications, it.responsibilities, it.skills, it.experienceRequirements,
+            [].concat(it.recipeIngredient || []).join("; "),
+            [].concat(it.recipeInstructions || []).map((x) => (x && x.text) || x).join(" "),
+            it.articleBody];
+          extra.push(`[${type}] ` + parts.filter((x) => typeof x === "string" && x.trim()).join("\n"));
+        });
+      } catch { /* not readable, skip */ }
+    }
+    const meta = (html.match(/<meta[^>]+(?:property|name)=["'](?:og:description|description)["'][^>]+content=["']([^"']+)/i) || [])[1] || "";
+    const strip = (x) => String(x)
       .replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ")
-      .replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&")
-      .replace(/\s+/g, " ").trim().slice(0, 8000);
-    if (text.length < 80) return { note: "The example page didn't have readable text (it may need a login or be mostly pictures)." };
+      .replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#39;|&rsquo;/g, "'").replace(/&quot;/g, '"')
+      .replace(/\s+/g, " ").trim();
+    const body = strip(html);
+    const text = [extra.map(strip).join("\n\n"), meta ? "Summary: " + strip(meta) : "", body]
+      .filter(Boolean).join("\n\n").slice(0, 12000);
+    const useful = extra.join("").length > 200 || body.length > 600;
+    if (!useful) return { note: "The linked page loads its details by script, so only its title could be read. Paste the text from that page into the box for a better match." , text };
     return { text };
   } catch {
-    return { note: "The example link couldn't be opened in time." };
+    return { note: "The link couldn't be opened in time." };
   }
 }
 
@@ -266,6 +301,28 @@ function buildResult(text) {
   };
 }
 
+// ---------- tweak: change an existing result ----------
+async function doTweak(req, res, tweak, previous) {
+  const day = today();
+  if (Number(await redis(["GET", `lwio:global:${day}`]) || 0) >= DAILY_GLOBAL) {
+    return res.status(429).json({ error: "Input → Output has made a lot today! Please come back tomorrow." });
+  }
+  const prevHtml = safeHtml(String(previous.result_html || "").slice(0, 40000));
+  const prevTitle = plain(previous.title).slice(0, 200);
+  const content = [{ type: "text", text: `CURRENT TITLE: ${prevTitle}\nCURRENT RESULT:\n${prevHtml}\n\nCHANGES THEY WANT: ${tweak}` }];
+  try {
+    const text = await askClaude(tweakRules(), content);
+    const s = sections(text);
+    const result_html = safeHtml(s.RESULT);
+    if (!result_html) return res.status(502).json({ error: "Mr. Paul had trouble with that change. Please try again." });
+    await bump(`lwio:global:${day}`);
+    return res.status(200).json({ type: "tweak", title: plain(s.TITLE) || prevTitle, result_html });
+  } catch (e) {
+    console.error("tweak error:", e && e.message);
+    return res.status(502).json({ error: "Mr. Paul had trouble with that change. Please try again." });
+  }
+}
+
 // ---------- handler ----------
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
@@ -280,6 +337,9 @@ export default async function handler(req, res) {
   const answers = Array.isArray(body.answers) ? body.answers.slice(0, 3) : [];
   const justMake = !!body.justMake;
   const files = Array.isArray(body.files) ? body.files.slice(0, 4) : [];
+  const tweak = String(body.tweak || "").trim().slice(0, 800);
+  const previous = body.previous && typeof body.previous === "object" ? body.previous : null;
+  if (tweak && previous) return doTweak(req, res, tweak, previous);
   if (request.length < 2 && !files.length) return res.status(400).json({ error: "Tell Mr. Paul what you need, or upload a file." });
 
   const ip = clientIp(req);
@@ -320,16 +380,16 @@ export default async function handler(req, res) {
     if (example) {
       const ex = await readExample(example);
       if (ex.image) {
-        content.push({ type: "text", text: "EXAMPLE (a picture of what they'd like, match its style):" });
+        content.push({ type: "text", text: "LINK (a picture from the link they added):" });
         content.push({ type: "image", source: { type: "base64", media_type: ex.image.media_type, data: ex.image.data } });
       } else if (ex.text) {
-        content.push({ type: "text", text: `EXAMPLE (text from the page they linked, match its style or format):\n${ex.text}` });
+        content.push({ type: "text", text: `LINK (text from the page they linked):\n${ex.text}` + (ex.note ? `\n(Note: ${ex.note})` : "") });
       } else {
-        content.push({ type: "text", text: `EXAMPLE: ${ex.note}` });
+        content.push({ type: "text", text: `LINK: ${ex.note}` });
       }
     }
     let ask = `REQUEST: ${request || "(see the attached files)"}`;
-    if (answers.length) ask += "\n\nTHEIR CHOICES:\n" + answers.map((a) => `- ${plain(a.q).slice(0, 200)}: ${plain(a.a).slice(0, 100)}`).join("\n");
+    if (answers.length) ask += "\n\nTHEIR CHOICES:\n" + answers.map((a) => `- ${plain(a.q).slice(0, 200)}: ${plain(a.a).slice(0, 400)}`).join("\n");
     if (justMake && !answers.length) ask += "\n\nThey chose Just make it.";
     content.push({ type: "text", text: ask });
 
