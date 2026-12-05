@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- LearnWow member pass (do not remove): gets the member pass from nusparklearnwow.com and shows the Join screen when a visitor runs out of uses -->
+<script>
+(function () {
+  if (window.__lwgate) return; window.__lwgate = 1;
+  var JOIN = "https://nusparklearnwow.com/join/", LOGIN = "https://nusparklearnwow.com/membership-login/";
+  var LW = { pass: null, vid: "" };
+  try { LW.vid = localStorage.getItem("lw_vid") || ""; if (!LW.vid) { LW.vid = (Date.now().toString(36) + Math.random().toString(36).slice(2, 12)); localStorage.setItem("lw_vid", LW.vid); } }
+  catch (e) { LW.vid = "s" + Math.random().toString(36).slice(2, 12); }
+  var okHost = /(^|\.)(nusparklearnwow|nusparkpublishing|nusparkmarketing)\.com$/;
+  var ready = new Promise(function (done) {
+    if (window.parent === window) return done();
+    var fin = false, end = function () { if (!fin) { fin = true; done(); } };
+    window.addEventListener("message", function (e) {
+      var d = e.data; if (!d || d.type !== "lw-pass") return;
+      try { if (!okHost.test(new URL(e.origin).hostname)) return; } catch (x) { return; }
+      LW.pass = d.pass || null;
+      if (d.vid && /^[a-z0-9]{6,40}$/i.test(d.vid)) LW.vid = "w" + d.vid;
+      end();
+    });
+    try { window.parent.postMessage({ type: "lw-pass-request" }, "*"); } catch (x) {}
+    setTimeout(end, 1500);
+  });
+
+  var shown = false;
+  function show(j) {
+    if (shown) return; shown = true;
+    var reason = j && j.lwgate;
+    var title = reason === "budget" ? "You've reached this month's limit"
+      : reason === "search" ? "Want to keep exploring?"
+      : reason === "preview" ? "This is a members feature" : "You've used your tries";
+    var text = reason === "budget"
+      ? "Your membership has hit its monthly usage limit. It resets at the start of next month. Questions? Contact us at nusparklearnwow.com/support."
+      : reason === "search"
+      ? "You've used today's uses. Become a member for unlimited uses and all the Learn...Wow! experiences. 7-day trial, then $29.99/month. Cancel anytime."
+      : "Join LearnWow to unlock all 50+ experiences. 7-day trial, then $29.99/month. Cancel anytime.";
+    var box = document.createElement("div");
+    box.setAttribute("style", "position:fixed;inset:0;z-index:2147483647;background:rgba(10,25,60,.72);display:flex;align-items:center;justify-content:center;padding:20px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif");
+    var btn = "display:inline-block;margin:6px;padding:14px 28px;border-radius:40px;font-weight:800;font-size:17px;text-decoration:none;";
+    box.innerHTML =
+      '<div style="background:#123166;color:#fff;max-width:440px;width:100%;border-radius:22px;padding:30px 26px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.35)">' +
+      '<div style="font-size:40px;line-height:1;color:#F2B33D">&#10022;</div>' +
+      '<div style="font-size:24px;font-weight:800;margin:10px 0 8px">' + title + '</div>' +
+      '<div style="font-size:16px;line-height:1.5;opacity:.92;margin-bottom:18px">' + text + '</div>' +
+      (reason === "budget" ? "" : '<a target="_top" href="' + JOIN + '" style="' + btn + 'background:#F2B33D;color:#123166">' + (reason === "search" ? "Become a Member" : "Join Now") + '</a>') +
+      '<a target="_top" href="' + LOGIN + '" style="' + btn + 'background:transparent;color:#fff;border:2px solid rgba(255,255,255,.6)">Member Log In</a>' +
+      '<div><button type="button" style="margin-top:10px;background:none;border:0;color:#cfd8ef;font-size:14px;cursor:pointer;text-decoration:underline">Keep looking around</button></div>' +
+      "</div>";
+    box.querySelector("button").onclick = function () { box.remove(); shown = false; };
+    (document.body || document.documentElement).appendChild(box);
+  }
+  window.__lwShow = show;
+
+  // Tries left: a small note for visitors ("3 of 8 tries left"), plus a friendly heads-up on the last one.
+  var nudged = false;
+  function tries(left, total) {
+    if (!(left >= 0)) return;
+    var el = document.getElementById("lwTries");
+    if (!el) {
+      el = document.createElement("div"); el.id = "lwTries";
+      el.setAttribute("style", "position:fixed;left:12px;bottom:12px;z-index:2147483646;background:#123166;color:#fff;border:2px solid #F2B33D;border-radius:999px;padding:7px 12px 7px 14px;font:600 13px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.3);display:flex;gap:8px;align-items:center");
+      (document.body || document.documentElement).appendChild(el);
+    }
+    el.innerHTML = '<span>&#10022; ' + left + (total ? ' of ' + total : '') + ' tr' + (left === 1 ? 'y' : 'ies') + ' left</span><a target="_top" href="' + JOIN + '" style="color:#F2B33D;font-weight:800;text-decoration:none">Join</a><button type="button" aria-label="Hide" style="background:none;border:0;color:#cfd8ef;font-size:15px;cursor:pointer;padding:0 0 0 2px">&times;</button>';
+    el.querySelector("button").onclick = function () { el.remove(); };
+    if (left === 1 && !nudged) {
+      nudged = true;
+      var n = document.createElement("div");
+      n.setAttribute("style", "position:fixed;left:12px;bottom:58px;z-index:2147483646;max-width:300px;background:#fff;color:#123166;border-radius:14px;padding:12px 14px;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 10px 26px rgba(0,0,0,.3);border-top:4px solid #F2B33D");
+      n.innerHTML = '<b>One try left!</b><br>Members get every one of the 50+ experiences, with no limits. Start with a 7-day trial and cancel anytime.<div style="margin-top:8px"><a target="_top" href="' + JOIN + '" style="background:#F2B33D;color:#123166;font-weight:800;padding:7px 14px;border-radius:999px;text-decoration:none">See membership</a> <button type="button" style="background:none;border:0;color:#123166;text-decoration:underline;cursor:pointer;font-size:13px">Got it</button></div>';
+      n.querySelector("button").onclick = function () { n.remove(); };
+      (document.body || document.documentElement).appendChild(n);
+      setTimeout(function () { if (n.parentNode) n.remove(); }, 15000);
+    }
+  }
+
+  var of = window.fetch && window.fetch.bind(window);
+  if (!of) return;
+  window.fetch = function (input, init) {
+    var url = typeof input === "string" ? input : (input && input.url) || String(input || "");
+    var u; try { u = new URL(url, location.href); } catch (e) { return of(input, init); }
+    if (u.origin !== location.origin || u.pathname.indexOf("/api/") !== 0) return of(input, init);
+    return ready.then(function () {
+      var o = {}; if (init) for (var k in init) o[k] = init[k];
+      var hd = new Headers(o.headers || (typeof input !== "string" && input && input.headers) || undefined);
+      if (LW.pass) hd.set("x-lw-pass", LW.pass);
+      hd.set("x-lw-vid", LW.vid);
+      o.headers = hd;
+      return of(input, o);
+    }).then(function (r) {
+      if (r.status === 402) r.clone().json().then(function (j) { if (j && j.lwgate) show(j); }).catch(function () {});
+      try { var tl = r.headers.get("x-lw-left"); if (tl !== null && r.status !== 402) tries(parseInt(tl, 10), parseInt(r.headers.get("x-lw-total") || "0", 10)); } catch (e) {}
+      return r;
+    });
+  };
+})();
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Input → Output | Learn...Wow!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --purple-dark: #2a1442;
+    --purple: #3d1f60;
+    --purple-mid: #52307c;
+    --gold: #f0b13d;
+    --gold-soft: #f5cd7a;
+    --text-light: #e9e0f5;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', Arial, sans-serif; background: transparent; }
+  .io-card {
+    max-width: 1000px;
+    margin: 0 auto;
+    background: linear-gradient(180deg, var(--purple-mid) 0%, var(--purple) 55%, var(--purple-dark) 100%);
+    border-radius: 28px;
+    padding: 26px 22px 24px;
+    text-align: center;
+    color: var(--text-light);
+  }
+  .eyebrow {
+    color: var(--gold);
+    font-weight: 600;
+    font-size: 13px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  h2 {
+    font-family: 'Fraunces', Georgia, serif;
+    color: #fff;
+    font-size: clamp(24px, 5vw, 32px);
+    line-height: 1.1;
+    margin-bottom: 8px;
+  }
+  h2 .arrow { color: var(--gold); }
+  .tagline {
+    font-family: 'Fraunces', Georgia, serif;
+    color: var(--gold-soft);
+    font-size: clamp(15px, 3.4vw, 18px);
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .sub {
+    font-size: clamp(15px, 3.8vw, 18px);
+    max-width: 620px;
+    margin: 0 auto 22px;
+  }
+  .label {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--gold-soft);
+    margin-bottom: 8px;
+  }
+  textarea {
+    width: 100%;
+    max-width: 760px;
+    min-height: 96px;
+    resize: vertical;
+    background: rgba(20, 8, 36, 0.55);
+    border: 2px solid rgba(240,177,61,0.45);
+    border-radius: 20px;
+    padding: 14px 18px;
+    color: #fff;
+    font-family: 'Inter', Arial, sans-serif;
+    font-size: 16px;
+    outline: none;
+  }
+  textarea:focus { border-color: var(--gold); }
+  textarea.drop { border-color: var(--gold); border-style: dashed; background: rgba(240,177,61,.12); }
+  .examples {
+    font-size: 13.5px;
+    margin: 8px auto 16px;
+    max-width: 760px;
+    opacity: 0.9;
+  }
+  .examples i { color: var(--gold-soft); font-style: normal; }
+  .example-wrap { max-width: 760px; margin: 0 auto 16px; }
+  .example-toggle {
+    background: none; border: none; color: var(--gold-soft);
+    font-family: 'Inter', Arial, sans-serif; font-size: 14px; font-weight: 600;
+    cursor: pointer; text-decoration: underline; text-underline-offset: 3px;
+  }
+  .example-box {
+    display: none;
+    margin-top: 10px;
+    background: rgba(20, 8, 36, 0.45);
+    border: 1px solid rgba(240,177,61,0.35);
+    border-radius: 16px;
+    padding: 12px 14px;
+    text-align: left;
+  }
+  .ex-label { display: block; font-size: 13px; font-weight: 600; color: var(--gold-soft); margin-bottom: 6px; }
+  .example-box input {
+    width: 100%;
+    background: rgba(20, 8, 36, 0.6);
+    border: 2px solid rgba(240,177,61,0.4);
+    border-radius: 12px;
+    padding: 10px 12px;
+    color: #fff; font-size: 16px; font-family: 'Inter', Arial, sans-serif;
+    outline: none;
+  }
+  .example-box input:focus { border-color: var(--gold); }
+  .ex-hint { font-size: 12.5px; margin-top: 6px; opacity: 0.85; }
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+  .btn {
+    font-family: 'Inter', Arial, sans-serif;
+    font-weight: 600;
+    font-size: 17px;
+    border-radius: 999px;
+    padding: 13px 28px;
+    cursor: pointer;
+    border: 2px solid var(--gold);
+  }
+  .btn-gold { background: var(--gold); color: var(--purple-dark); }
+  .btn-outline { background: transparent; color: var(--gold); font-size: 14.5px; padding: 10px 14px; }
+  .buttons.small { gap: 10px; flex-wrap: nowrap; }
+  .btn-make { min-width: 220px; font-size: 18px; }
+  .btn:hover { filter: brightness(1.08); }
+  .file-name { font-size: 13px; color: var(--gold-soft); min-height: 18px; margin-bottom: 14px; }
+  .file-list { list-style: none; max-width: 520px; margin: 6px auto 6px; }
+  .file-list li {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    background: rgba(20, 8, 36, 0.55);
+    border: 1px solid rgba(240,177,61,0.35);
+    border-radius: 12px;
+    padding: 8px 12px; margin-bottom: 6px;
+    font-size: 14px; color: #fff; text-align: left;
+  }
+  .file-list li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .file-list button {
+    background: none; border: none; color: var(--gold); font-size: 18px; cursor: pointer; line-height: 1;
+  }
+  .see-all {
+    display: inline-block;
+    color: var(--gold);
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    margin-bottom: 18px;
+  }
+  .enhanced {
+    border-top: 1px solid rgba(240,177,61,0.3);
+    padding-top: 14px;
+    font-size: 14px;
+    max-width: 640px;
+    margin: 0 auto;
+  }
+  .enhanced b { color: var(--gold); }
+  .btn-make { margin-top: 4px; }
+  .enh-sub { font-size: 14px; color: var(--text-light); margin: 0 auto 14px; max-width: 620px; }
+  .enh-sub b { color: var(--gold); }
+  .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  #ioInput { min-height: 70px; }
+  .action-row { display:grid; grid-template-columns: repeat(4, auto); justify-content: center; gap: 10px; margin: 2px auto 4px; max-width: 760px; }
+  .btn-act { font-size: 15px; padding: 11px 16px; text-decoration: none; display:inline-flex; align-items:center; justify-content:center; white-space: nowrap; }
+  .btn-act.btn-gold { padding: 11px 24px; }
+  @media (max-width: 560px) { .action-row { grid-template-columns: 1fr 1fr; width: 100%; } .btn-act { width: 100%; } }
+  #ioForm .example-box { margin: 0 auto 10px; max-width: 760px; padding: 8px 10px; }
+  #ioForm .example-box .ex-hint { margin-top: 4px; font-size: 12.5px; }
+  #ioForm .file-name:empty { display:none; }
+  .result {
+    display: none;
+    text-align: left;
+    background: #fff;
+    color: #222;
+    border-radius: 18px;
+    padding: 18px;
+    margin: 0 auto 18px;
+    max-width: 760px;
+    font-size: 15px;
+  }
+
+  .file-list li { gap: 10px; }
+  .consent { display:none; max-width: 520px; margin: 4px auto 12px; font-size: 13.5px; text-align: left; align-items: flex-start; gap: 8px; }
+  .consent input { margin-top: 3px; accent-color: var(--gold); width: 18px; height: 18px; flex: none; }
+  .error { color: #ffd2d2; font-size: 14px; min-height: 0; margin: 4px auto 8px; max-width: 600px; }
+
+  /* moving hourglass */
+  .wait { display:none; flex-direction: column; align-items: center; gap: 12px; padding: 26px 10px; }
+  .hourglass { width: 46px; height: 64px; position: relative; animation: flip 2.4s ease-in-out infinite; }
+  .hourglass:before, .hourglass:after { content:""; position:absolute; left:0; width:46px; height:30px; border:3px solid var(--gold); box-sizing:border-box; }
+  .hourglass:before { top:0; border-radius: 4px 4px 50% 50% / 4px 4px 100% 100%; background: linear-gradient(var(--gold-soft),var(--gold-soft)) center bottom / 100% 0 no-repeat; animation: drain 2.4s linear infinite; }
+  .hourglass:after { bottom:0; border-radius: 50% 50% 4px 4px / 100% 100% 4px 4px; background: linear-gradient(var(--gold-soft),var(--gold-soft)) center bottom / 100% 0 no-repeat; animation: fill 2.4s linear infinite; }
+  @keyframes drain { 0% { background-size: 100% 70%; } 80%,100% { background-size: 100% 0; } }
+  @keyframes fill { 0% { background-size: 100% 0; } 80%,100% { background-size: 100% 70%; } }
+  @keyframes flip { 0%,80% { transform: rotate(0); } 100% { transform: rotate(180deg); } }
+  .wait-msg { font-size: 15px; color: var(--gold-soft); font-weight: 600; }
+  .btn-small { font-size: 14px; padding: 8px 18px; }
+
+  /* clarifying questions */
+  .clarify { display:none; text-align:left; max-width: 760px; margin: 6px auto 16px; background: rgba(20,8,36,.5); border:1px solid rgba(240,177,61,.4); border-radius: 18px; padding: 16px; }
+  .clarify .intro { color: var(--gold-soft); font-weight: 600; margin-bottom: 10px; }
+  .cq { margin-bottom: 12px; }
+  .cq .q { font-weight: 600; color:#fff; margin-bottom: 6px; font-size: 15px; }
+  .chips { display:flex; flex-wrap: wrap; gap: 8px; }
+  .chip { background: transparent; color: var(--text-light); border: 1.5px solid rgba(240,177,61,.55); border-radius: 999px; padding: 7px 14px; font: 500 14px 'Inter', Arial, sans-serif; cursor: pointer; }
+  .chip.on { background: var(--gold); color: var(--purple-dark); border-color: var(--gold); font-weight: 600; }
+  .clarify .buttons { margin-top: 10px; }
+  .other-in { display:none; width:100%; margin-top: 8px; background: rgba(20,8,36,.6); border: 2px solid rgba(240,177,61,.45); border-radius: 12px; padding: 9px 12px; color:#fff; font: 16px 'Inter', Arial, sans-serif; outline:none; }
+  .other-in:focus, .extra-in:focus { border-color: var(--gold); }
+  .other-hint { display:none; font-size: 12.5px; opacity: .8; margin-top: 4px; }
+  .extra-label { display:block; margin-top: 4px; font-weight: 600; color: #fff; font-size: 15px; }
+  .extra-in { width:100%; min-height: 64px; margin-top: 6px; background: rgba(20,8,36,.6); border: 2px solid rgba(240,177,61,.45); border-radius: 14px; padding: 10px 12px; color:#fff; font: 16px 'Inter', Arial, sans-serif; outline:none; resize: vertical; }
+
+  /* the result */
+  .out { display:none; text-align: left; max-width: 820px; margin: 4px auto 18px; }
+  .out-bar { display:flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 10px 0; }
+  .paper { background: #fff; color: #222; border-radius: 16px; padding: 22px 22px; font: 16px/1.55 Georgia, 'Times New Roman', serif; }
+  .paper:focus { outline: 3px solid var(--gold); }
+  .paper h2 { font: 700 24px 'Fraunces', Georgia, serif; color:#2a1442; margin: 4px 0 10px; }
+  .paper h3 { font: 700 19px 'Fraunces', Georgia, serif; color:#2a1442; margin: 16px 0 6px; }
+  .paper p, .paper ul, .paper ol, .paper table, .paper blockquote { margin: 0 0 12px; }
+  .paper ul, .paper ol { padding-left: 22px; }
+  .paper table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  .paper th, .paper td { border: 1px solid #ccc; padding: 6px 8px; text-align: left; }
+  .paper th { background: #f3eefa; }
+  .paper blockquote { border-left: 4px solid #d9c6f0; padding-left: 12px; color: #444; }
+  .res-title { font: 700 20px 'Fraunces', Georgia, serif; color: var(--gold-soft); text-align: center; margin: 4px 0 10px; }
+  .edit-hint { font-size: 13px; text-align:center; opacity: .85; margin: 6px 0 2px; }
+  .pic-wrap { text-align:center; margin-bottom: 12px; }
+  .pic-wrap img { max-width: 100%; border-radius: 14px; cursor: zoom-in; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+  .pic-cap { font-size: 13px; opacity: .85; margin-top: 6px; }
+  .note { background: rgba(240,177,61,.12); border:1px solid rgba(240,177,61,.4); border-radius: 12px; padding: 10px 12px; font-size: 14px; margin: 0 0 12px; }
+  .bonus { margin-top: 18px; background: #faf6ee; color: #222; border-radius: 16px; padding: 20px 22px; border-top: 6px solid var(--gold); font: 15.5px/1.55 'Inter', Arial, sans-serif; }
+  .bonus .tag { font: 700 12px 'Inter', Arial, sans-serif; letter-spacing: .2em; text-transform: uppercase; color: #8a5a00; margin-bottom: 4px; }
+  .bonus h3 { font: 700 20px 'Fraunces', Georgia, serif; color:#2a1442; margin: 12px 0 6px; }
+  .bonus h2 { font: 700 19px 'Fraunces', Georgia, serif; color:#2a1442; margin: 8px 0 6px; line-height: 1.25; }
+  .bonus blockquote { border-left: 4px solid var(--gold); padding-left: 12px; margin: 0 0 10px; }
+  .bonus table { border-collapse: collapse; width: 100%; font-size: 14.5px; margin-bottom: 10px; }
+  .bonus th, .bonus td { border: 1px solid #ddd2bf; padding: 6px 8px; text-align: left; }
+  .paper h2, .bonus h2 { text-align: left; }
+  .bonus ul { padding-left: 20px; margin: 0 0 10px; } .bonus p { margin: 0 0 10px; }
+  .bonus .go { display:block; margin-top: 10px; background:#2a1442; color:#fff; border-radius: 12px; padding: 12px 14px; text-decoration:none; }
+  .bonus .go b { color: var(--gold); }
+  .dl { margin-top: 16px; background: rgba(20,8,36,.5); border:1px solid rgba(240,177,61,.4); border-radius: 16px; padding: 14px; text-align:center; }
+  .dl .choice { display:flex; gap: 16px; justify-content:center; flex-wrap: wrap; font-size: 14px; margin-bottom: 10px; }
+  .dl label { display:flex; gap:6px; align-items:center; cursor:pointer; }
+  .dl input { accent-color: var(--gold); }
+
+  /* tweak it */
+  .tweak { margin-top: 16px; background: rgba(20,8,36,.5); border:1px solid rgba(240,177,61,.4); border-radius: 16px; padding: 14px; text-align: left; }
+  .tweak .t-label { display:block; font-weight: 600; color: var(--gold-soft); font-size: 15px; margin-bottom: 4px; }
+  .tweak .t-hint { font-size: 13px; opacity: .85; margin-bottom: 8px; }
+  .tweak textarea { min-height: 70px; max-width: none; font-size: 16px; }
+  .tweak .which { display:flex; gap: 16px; flex-wrap: wrap; font-size: 14px; margin: 8px 0 4px; }
+  .tweak .which label { display:flex; gap:6px; align-items:center; cursor:pointer; }
+  .tweak .which input { accent-color: var(--gold); }
+  .tweak .buttons { margin: 10px 0 0; justify-content: flex-start; }
+  .t-tools { display:flex; gap: 18px; flex-wrap: wrap; margin: 8px 0 2px; }
+  .tweak .file-list { margin: 8px 0 0; max-width: none; }
+  .t-msg { font-size: 13.5px; color: var(--gold-soft); margin-top: 8px; min-height: 0; }
+
+  /* tap-to-enlarge pictures */
+  .lightbox { position: fixed; inset: 0; background: rgba(8,3,16,.92); display:none; align-items:center; justify-content:center; flex-direction: column; gap: 12px; z-index: 9999; padding: 16px; }
+  .lightbox img { max-width: 100%; max-height: 82vh; border-radius: 10px; }
+  .lightbox .x { position:absolute; top: 10px; right: 14px; background:none; border:0; color:#fff; font-size: 36px; cursor:pointer; line-height:1; }
+
+  @media print {
+    body * { visibility: hidden !important; }
+    #printArea, #printArea * { visibility: visible !important; }
+    #printArea { position: absolute; left: 0; top: 0; width: 100%; }
+    .paper, .bonus { box-shadow:none; border-radius: 0; }
+    .print-break { page-break-before: always; }
+    #ioTitle { display: none !important; }
+    @page { margin: 0.6in; }
+  }
+</style>
+</head>
+<body>
+<section class="io-card" id="ioCard">
+  <div class="eyebrow">Learn...Wow! Make It</div>
+  <h2>Input <span class="arrow">&rarr;</span> Output</h2>
+  <p class="tagline">Describe It. Upload It. Get It Back.</p>
+  <p class="enh-sub"><b>Enhanced AI:</b> get what you asked for, plus ideas you didn't think of.</p>
+  <div id="ioForm">
+    <label class="sr-only" for="ioInput">What do you need?</label>
+    <textarea id="ioInput"></textarea>
+    <p class="examples">Try: <i>a picture of a lion</i> &middot; <i>update my resume for this job</i> &middot; <i>a new way to cook chicken</i> &middot; or paste a picture into the box</p>
+
+    <div class="example-box" id="ioExBox">
+      <input type="url" id="ioExLink" inputmode="url" autocomplete="off" aria-label="Paste a link">
+      <p class="ex-hint">Paste a link above: a job posting, a recipe page, or a picture you want it to look like.</p>
+    </div>
+    <div class="action-row">
+      <button class="btn btn-gold btn-act" id="ioMakeBtn" onclick="makeIt()">Make It</button>
+      <button class="btn btn-outline btn-act" id="ioUploadBtn" onclick="document.getElementById('ioFile').click()">&#128206; Upload</button>
+      <button class="btn btn-outline btn-act" id="ioExToggle" onclick="toggleExample()">&#128279; Add Link</button>
+      <a class="btn btn-outline btn-act" href="see-all-you-can-do.html" target="_blank" rel="noopener">&#10024; See Examples</a>
+    </div>
+
+    <input type="file" id="ioFile" hidden multiple accept=".pdf,.docx,.txt,image/*" onchange="addFiles(this)">
+    <ul class="file-list" id="ioFileList"></ul>
+    <div class="file-name" id="ioFileNote"></div>
+    <label class="consent" id="ioConsent"><input type="checkbox" id="ioConsentBox"> <span>If a photo shows a person, it's me, or I have their permission to use it.</span></label>
+    <div class="error" id="ioError"></div>
+  </div>
+
+  <div class="wait" id="ioWait">
+    <div class="hourglass" aria-hidden="true"></div>
+    <div class="wait-msg" id="ioWaitMsg">Mr. Paul is working on it...</div>
+    <button class="btn btn-outline btn-small" onclick="stopIt()">Stop</button>
+  </div>
+
+  <div class="clarify" id="ioClarify"></div>
+
+  <div class="out" id="ioOut"></div>
+</section>
+
+<div class="lightbox" id="ioLightbox" onclick="if(event.target===this)closeLightbox()">
+  <button class="x" aria-label="Close" onclick="closeLightbox()">&times;</button>
+  <img id="ioLightImg" alt="">
+  <button class="btn btn-gold btn-small" id="ioLightDl" onclick="downloadPicture()">Download Picture</button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
+<script>
+  const MAX_FILES = 4;
+  const MAX_TOTAL_MB = 3;   // keeps every send under Vercel's size limit
+  let ioFiles = [];
+  let lastRequest = null;   // what was sent, so clarify answers can be added
+  let current = null;       // the result on screen
+  let picture = null;       // { type, data }
+  let ctl = null;           // lets Stop cancel the request
+  const $ = (id) => document.getElementById(id);
+
+  function toggleExample() {
+    const box = $('ioExBox'), btn = $('ioExToggle');
+    const open = box.style.display === 'block';
+    box.style.display = open ? 'none' : 'block';
+    document.querySelector('#ioForm .examples').style.display = open ? 'block' : 'none';
+    if (!open) $('ioExLink').focus();
+    btn.innerHTML = open ? '&#128279; Add Link' : '&#128279; Hide Link';
+    sendHeight();
+  }
+
+  // ---------- files ----------
+  function shrinkImage(file) {
+    return new Promise((resolve) => {
+      if (!file.type.startsWith('image/') || file.size < 900 * 1024) { resolve(file); return; }
+      const img = new Image(); const url = URL.createObjectURL(file);
+      img.onload = () => {
+        const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        c.toBlob((b) => resolve(b ? new File([b], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' }) : file), 'image/jpeg', 0.82);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); resolve(file); };
+      img.src = url;
+    });
+  }
+  async function addFiles(input) {
+    const picked = Array.from(input.files); input.value = '';
+    await addFileList(picked);
+  }
+  async function addFileList(picked) {
+    const note = $('ioFileNote');
+    for (const original of picked) {
+      if (ioFiles.length >= MAX_FILES) { note.textContent = "That's the limit: up to 4 files."; break; }
+      if (/\.doc$/i.test(original.name)) { note.textContent = 'Older .doc files can\'t be read. Save it as .docx or PDF and try again.'; continue; }
+      const f = await shrinkImage(original);
+      const total = (ioFiles.reduce((t, x) => t + x.size, 0) + f.size) / (1024 * 1024);
+      if (total > MAX_TOTAL_MB) { note.textContent = 'That file makes it too big. Keep the total under 3 MB.'; break; }
+      ioFiles.push(f);
+    }
+    renderFiles();
+  }
+  // Paste a picture (Ctrl+V / long-press Paste) or drag files straight onto the box
+  function pastedName(f, i) {
+    const ext = (f.type.split('/')[1] || 'png').replace('jpeg', 'jpg');
+    return f.name && f.name !== 'image.png' ? f.name : `pasted-picture-${Date.now().toString().slice(-5)}${i ? '-' + i : ''}.${ext}`;
+  }
+  document.addEventListener('paste', (e) => {
+    if (!$('ioForm') || $('ioForm').style.display === 'none') return;
+    const items = Array.from((e.clipboardData && e.clipboardData.items) || []);
+    const files = items.filter((it) => it.kind === 'file').map((it) => it.getAsFile()).filter(Boolean)
+      .map((f, i) => f.type.startsWith('image/') ? new File([f], pastedName(f, i), { type: f.type }) : f);
+    if (!files.length) return;
+    e.preventDefault();
+    addFileList(files);
+    $('ioFileNote').textContent = 'Picture added. Up to 4 files or photos.';
+  });
+  const dropZone = () => $('ioInput');
+  ['dragenter', 'dragover'].forEach((ev) => document.addEventListener(ev, (e) => {
+    if (e.target === dropZone() && e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) { e.preventDefault(); dropZone().classList.add('drop'); }
+  }));
+  ['dragleave', 'drop'].forEach((ev) => document.addEventListener(ev, (e) => {
+    if (e.target !== dropZone()) return;
+    dropZone().classList.remove('drop');
+    if (ev === 'drop' && e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); addFileList(Array.from(e.dataTransfer.files)); }
+  }));
+
+  function removeFile(i) { ioFiles.splice(i, 1); $('ioFileNote').textContent = ''; renderFiles(); }
+  function renderFiles() {
+    const list = $('ioFileList'); list.innerHTML = '';
+    ioFiles.forEach((f, i) => {
+      const li = document.createElement('li');
+      const name = document.createElement('span'); name.textContent = f.name;
+      const x = document.createElement('button'); x.setAttribute('aria-label', 'Remove ' + f.name); x.innerHTML = '&times;'; x.onclick = () => removeFile(i);
+      li.appendChild(name); li.appendChild(x); list.appendChild(li);
+    });
+    const btn = $('ioUploadBtn');
+    btn.textContent = ioFiles.length ? '\u{1F4CE} Add More' : '\u{1F4CE} Upload';
+    btn.disabled = ioFiles.length >= MAX_FILES; btn.style.opacity = btn.disabled ? '0.5' : '1';
+    $('ioConsent').style.display = ioFiles.some((f) => f.type.startsWith('image/')) ? 'flex' : 'none';
+    sendHeight();
+  }
+  function toBase64(file) {
+    return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(file); });
+  }
+  async function packFiles(list) {
+    const out = [];
+    for (const f of (list || ioFiles)) {
+      if (/\.docx$/i.test(f.name)) {
+        const buf = await f.arrayBuffer();
+        const r = await window.mammoth.extractRawText({ arrayBuffer: buf });
+        out.push({ name: f.name, type: 'text/plain', text: r.value });
+      } else if (/\.txt$/i.test(f.name) || f.type === 'text/plain') {
+        out.push({ name: f.name, type: 'text/plain', text: await f.text() });
+      } else {
+        out.push({ name: f.name, type: f.type, data: await toBase64(f) });
+      }
+    }
+    return out;
+  }
+
+  // ---------- waiting ----------
+  const WAIT_MSGS = ['Mr. Paul is working on it...', 'Reading what you sent...', 'Making it just right...', 'Adding your bonus page...', 'Almost there...'];
+  let waitTimer = null;
+  function waiting(on, msgs) {
+    $('ioWait').style.display = on ? 'flex' : 'none';
+    clearInterval(waitTimer);
+    if (on) {
+      const list = msgs || WAIT_MSGS; let i = 0; $('ioWaitMsg').textContent = list[0];
+      waitTimer = setInterval(() => { i = Math.min(i + 1, list.length - 1); $('ioWaitMsg').textContent = list[i]; }, 7000);
+    }
+    sendHeight();
+  }
+  function stopIt() { if (ctl) ctl.abort(); }
+  function showError(msg) { $('ioError').textContent = msg || ''; sendHeight(); }
+
+  // ---------- make it ----------
+  async function makeIt(extra) {
+    showError('');
+    const text = $('ioInput').value.trim();
+    if (!extra) {
+      if (!text && !ioFiles.length) { showError('Tell Mr. Paul what you need, or upload a file, then tap Make It.'); return; }
+      if ($('ioConsent').style.display === 'flex' && !$('ioConsentBox').checked) { showError('Please check the photo permission box first.'); return; }
+      let files = [];
+      try { files = await packFiles(); } catch { showError('One of the files couldn\'t be read. Try a PDF or a photo instead.'); return; }
+      lastRequest = { request: text, example: $('ioExLink').value.trim(), files };
+    }
+    const payload = Object.assign({}, lastRequest, extra || {});
+    $('ioForm').style.display = 'none'; $('ioClarify').style.display = 'none'; $('ioOut').style.display = 'none';
+    waiting(true);
+    ctl = new AbortController();
+    try {
+      const r = await fetch('/api/make', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: ctl.signal });
+      const j = await r.json().catch(() => ({}));
+      waiting(false);
+      if (r.status === 402) { backToForm(); showError("You've used today's tries."); return; }
+      if (!r.ok) { backToForm(); showError(j.error || 'Something went wrong. Please try again.'); return; }
+      if (j.type === 'clarify') return showClarify(j);
+      if (j.type === 'redirect') { backToForm(); showError(j.message); return; }
+      showResult(j);
+    } catch (e) {
+      waiting(false); backToForm();
+      showError(e.name === 'AbortError' ? 'Stopped. Change anything you like and tap Make It again.' : 'Something went wrong. Please try again.');
+    }
+  }
+  function backToForm() { $('ioForm').style.display = 'block'; sendHeight(); }
+
+  // ---------- clarifying questions ----------
+  function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+  function showClarify(j) {
+    const box = $('ioClarify');
+    let html = `<div class="intro">${esc(j.intro)}</div>`;
+    j.questions.forEach((q) => {
+      html += `<div class="cq" data-q="${esc(q.q)}"><div class="q">${esc(q.q)}</div><div class="chips">` +
+        q.options.map((o) => `<button type="button" class="chip" onclick="pick(this)">${esc(o)}</button>`).join('') +
+        `<button type="button" class="chip chip-other" onclick="pick(this, true)">Other&hellip;</button></div>` +
+        `<input type="text" class="other-in" maxlength="120" aria-label="Your own answer"><div class="other-hint">Type your own answer above.</div></div>`;
+    });
+    html += `<label class="q extra-label" for="ioExtra">Anything else? Add your own details (optional)</label>
+      <textarea id="ioExtra" class="extra-in"></textarea>
+      <div class="other-hint" style="display:block">Example: a lion with a cub, sitting under a tree at sunset</div>
+      <div class="buttons"><button class="btn btn-gold btn-small" onclick="sendAnswers()">Make It</button>
+      <button class="btn btn-outline btn-small" onclick="makeIt({ justMake: true })">Just make it</button>
+      <button class="btn btn-outline btn-small" onclick="startOver()">Back</button></div>`;
+    box.innerHTML = html; box.style.display = 'block'; sendHeight();
+  }
+  function pick(el, other) {
+    const cq = el.closest('.cq');
+    cq.querySelectorAll('.chip').forEach((c) => c.classList.remove('on'));
+    el.classList.add('on');
+    const inp = cq.querySelector('.other-in'), hint = cq.querySelector('.other-hint');
+    inp.style.display = other ? 'block' : 'none'; hint.style.display = other ? 'block' : 'none';
+    if (other) inp.focus();
+    sendHeight();
+  }
+  function sendAnswers() {
+    const answers = [];
+    document.querySelectorAll('#ioClarify .cq').forEach((cq) => {
+      const on = cq.querySelector('.chip.on');
+      if (!on) return;
+      const a = on.classList.contains('chip-other') ? cq.querySelector('.other-in').value.trim() : on.textContent;
+      if (a) answers.push({ q: cq.dataset.q, a });
+    });
+    const extra = ($('ioExtra').value || '').trim();
+    if (extra) answers.push({ q: 'Extra details from them', a: extra });
+    makeIt(answers.length ? { answers } : { justMake: true });
+  }
+
+  // ---------- the result ----------
+  function showResult(j) {
+    current = j; picture = null; tweaks = 0; moreFiles = [];
+    const out = $('ioOut');
+    out.innerHTML = `
+      ${j.note ? `<div class="note">${esc(j.note)}</div>` : ''}
+      <div id="printArea">
+        <div class="pic-wrap" id="ioPic" style="display:${j.image_prompt ? 'block' : 'none'}"></div>
+        <div class="res-title" id="ioTitle">${esc(j.title)}</div>
+        <div class="paper" id="ioPaper" contenteditable="true">${j.result_html}</div>
+        <div class="bonus" id="ioBonus">
+          <div class="tag">Learn...Wow! Bonus Page</div>
+          ${j.learn_html ? `<h3>Learn More</h3>${j.learn_html}` : ''}
+          ${j.consider_html ? `<h3>Have You Considered?</h3>${j.consider_html}` : ''}
+          ${j.tool ? `<a class="go" href="${esc(j.tool.url)}" target="_top">Want more? Try <b>${esc(j.tool.name)}</b>. ${esc(j.tool.line)}</a>` : ''}
+        </div>
+      </div>
+      <p class="edit-hint">Tap the white page to make changes before you download.</p>
+      <div class="tweak" id="ioTweak">
+        <label class="t-label" for="ioTweakText">Want it different, or need to add more?</label>
+        <div class="t-hint">Type a change, paste more information (like a job description or your notes), add a link, or add more files. Examples: make it shorter &middot; put the lion on the very top &middot; here's the full job description...</div>
+        <textarea id="ioTweakText"></textarea>
+        <div class="which" id="ioWhich" style="display:${j.image_prompt ? 'flex' : 'none'}">
+          <label><input type="radio" name="tweakWhat" value="picture" checked> Change the picture</label>
+          <label><input type="radio" name="tweakWhat" value="writing"> Change the writing</label>
+        </div>
+        <div class="t-tools">
+          <button type="button" class="example-toggle" onclick="toggleMoreLink()" id="ioMoreLinkBtn">+ Add a link</button>
+          <button type="button" class="example-toggle" onclick="document.getElementById('ioMoreFile').click()" id="ioMoreFileBtn">&#128206; Add files or photos</button>
+        </div>
+        <input type="url" id="ioMoreLink" class="other-in" inputmode="url" autocomplete="off" aria-label="Link">
+        <input type="file" id="ioMoreFile" hidden multiple accept=".pdf,.docx,.txt,image/*" onchange="addMoreFiles(this)">
+        <ul class="file-list" id="ioMoreList"></ul>
+        <div class="buttons"><button class="btn btn-gold btn-small" id="ioTweakBtn" onclick="tweakIt()">Update It</button></div>
+        <div class="t-msg" id="ioTweakMsg"></div>
+      </div>
+      <div class="dl">
+        <div class="choice">
+          <label><input type="radio" name="dlWhat" value="result" checked> Just my result</label>
+          <label><input type="radio" name="dlWhat" value="both"> Result + bonus page</label>
+        </div>
+        <div class="out-bar">
+          <button class="btn btn-gold btn-small" onclick="downloadPdf()">Download PDF</button>
+          <button class="btn btn-outline btn-small" onclick="downloadWord()">Download Word</button>
+          <button class="btn btn-outline btn-small" id="ioPicDl" style="display:none" onclick="downloadPicture()">Download Picture</button>
+        </div>
+      </div>
+      <div class="out-bar">
+        <button class="btn btn-outline btn-small" onclick="tryAgain()">Try Again</button>
+        <button class="btn btn-outline btn-small" onclick="startOver()">Start Over</button>
+      </div>`;
+    out.style.display = 'block'; sendHeight();
+    if (j.image_prompt) makePicture(j);
+  }
+
+  async function makePicture(j) {
+    const pic = $('ioPic');
+    pic.innerHTML = '<div class="wait" style="display:flex"><div class="hourglass"></div><div class="wait-msg">Painting your picture... (about 30 seconds)</div></div>';
+    sendHeight();
+    let photo = null;
+    if (j.use_photo && lastRequest) {
+      const p = lastRequest.files.find((f) => /^image\/(png|jpeg|webp)$/.test(f.type) && f.data);
+      if (p) photo = { type: p.type, data: p.data };
+    }
+    try {
+      const r = await fetch('/api/image', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: j.image_prompt, photo }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.data) { pic.innerHTML = `<div class="note">${esc(d.error || 'The picture couldn\'t be made this time.')} <button class="btn btn-outline btn-small" onclick="makePicture(current)">Try the picture again</button></div>`; sendHeight(); return; }
+      picture = { type: d.type, data: d.data };
+      pic.innerHTML = `<img id="ioPicImg" alt="${esc(j.title)}" src="data:${d.type};base64,${d.data}" onclick="openLightbox()"><div class="pic-cap">Tap the picture to see it bigger.</div>`;
+      $('ioPicDl').style.display = 'inline-block';
+      $('ioPicImg').onload = sendHeight;
+    } catch { pic.innerHTML = '<div class="note">The picture couldn\'t be made this time.</div>'; }
+    sendHeight();
+  }
+
+  // ---------- tweak it / add more ----------
+  let tweaks = 0; const MAX_TWEAKS = 5;
+  let moreFiles = [];
+  function toggleMoreLink() {
+    const inp = $('ioMoreLink'), btn = $('ioMoreLinkBtn');
+    const open = inp.style.display === 'block';
+    inp.style.display = open ? 'none' : 'block'; btn.textContent = open ? '+ Add a link' : '− Hide the link';
+    if (!open) inp.focus();
+    sendHeight();
+  }
+  async function addMoreFiles(input) {
+    const picked = Array.from(input.files); input.value = '';
+    const msg = $('ioTweakMsg');
+    const have = (lastRequest ? lastRequest.files.length : 0);
+    for (const original of picked) {
+      if (have + moreFiles.length >= MAX_FILES) { msg.textContent = "That's the limit: 4 files in all."; break; }
+      const f = await shrinkImage(original);
+      moreFiles.push(f);
+    }
+    renderMore();
+  }
+  function renderMore() {
+    const list = $('ioMoreList'); list.innerHTML = '';
+    moreFiles.forEach((f, i) => {
+      const li = document.createElement('li');
+      const name = document.createElement('span'); name.textContent = f.name;
+      const x = document.createElement('button'); x.innerHTML = '&times;'; x.setAttribute('aria-label', 'Remove ' + f.name);
+      x.onclick = () => { moreFiles.splice(i, 1); renderMore(); };
+      li.appendChild(name); li.appendChild(x); list.appendChild(li);
+    });
+    sendHeight();
+  }
+
+  async function tweakIt() {
+    const change = $('ioTweakText').value.trim();
+    const link = $('ioMoreLink').value.trim();
+    const msg = $('ioTweakMsg');
+    if (!change && !link && !moreFiles.length) { msg.textContent = 'Type a change, paste more information, add a link or a file, then tap Update It.'; sendHeight(); return; }
+    if (tweaks >= MAX_TWEAKS) { msg.textContent = "That's the most updates for one result. Tap Start Over to make a new one."; sendHeight(); return; }
+    // New files, a new link, or a lot of pasted information = remake it with everything.
+    const remake = !!(link || moreFiles.length || change.length > 300);
+    const which = document.querySelector('input[name="tweakWhat"]:checked');
+    const doPicture = !remake && current.image_prompt && picture && (!which || which.value === 'picture');
+    const btn = $('ioTweakBtn'); btn.disabled = true; btn.style.opacity = '.5';
+    msg.innerHTML = '<span style="display:inline-flex;align-items:center;gap:10px"><span class="hourglass" style="transform:scale(.45);margin:-16px -10px"></span> ' +
+      (remake ? 'Remaking it with your new information...' : doPicture ? 'Updating the picture (about 30 seconds)...' : 'Updating it...') + '</span>';
+    sendHeight();
+    try {
+      if (remake) {
+        let added = [];
+        if (moreFiles.length) {
+          const allSize = [...moreFiles].reduce((t, f) => t + f.size, 0) / (1024 * 1024) + (lastRequest.files || []).reduce((t, f) => t + (f.data ? f.data.length * 0.75 : (f.text || '').length), 0) / (1024 * 1024);
+          if (allSize > MAX_TOTAL_MB) throw new Error('All the files together are too big. Keep the total under 3 MB.');
+          added = await packFiles(moreFiles);
+        }
+        lastRequest = Object.assign({}, lastRequest, {
+          request: (lastRequest.request || '') + (change ? `\n\nMORE INFORMATION AND CHANGES (added after the first result): ${change}` : ''),
+          example: link || lastRequest.example,
+          files: [...(lastRequest.files || []), ...added].slice(0, MAX_FILES),
+        });
+        const r = await fetch('/api/make', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({}, lastRequest, { justMake: true })) });
+        const d = await r.json().catch(() => ({}));
+        if (r.status === 402) throw new Error("You've used today's tries.");
+        if (!r.ok || d.type !== 'make') throw new Error(d.error || d.message || 'That update didn\'t go through. Please try again.');
+        moreFiles = [];
+        const usedTweaks = tweaks + 1;
+        showResult(d);
+        tweaks = usedTweaks;
+        $('ioTweakMsg').textContent = 'Remade with your new information! Want another change? Type it and tap Update It.';
+        sendHeight();
+        return;
+      }
+      if (doPicture) {
+        const r = await fetch('/api/image', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: current.image_prompt, edit: picture, change }) });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.data) throw new Error(d.error || 'The picture couldn\'t be changed this time.');
+        picture = { type: d.type, data: d.data };
+        current.image_prompt = current.image_prompt + ' Change: ' + change;
+        const img = $('ioPicImg'); img.onload = sendHeight; img.src = `data:${d.type};base64,${d.data}`;
+      } else {
+        const r = await fetch('/api/make', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tweak: change, previous: { title: current.title, result_html: $('ioPaper').innerHTML } }) });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.result_html) throw new Error(d.error || 'That change didn\'t go through. Please try again.');
+        current.title = d.title;
+        $('ioTitle').textContent = d.title;
+        $('ioPaper').innerHTML = d.result_html;
+      }
+      tweaks++;
+      $('ioTweakText').value = '';
+      msg.textContent = 'Updated! Want another change? Type it and tap Update It.';
+    } catch (e) {
+      msg.textContent = e.message || 'Something went wrong. Please try again.';
+    }
+    btn.disabled = false; btn.style.opacity = '1';
+    sendHeight();
+  }
+
+  function tryAgain() { makeIt({ justMake: true }); }
+  function startOver() {
+    if (ctl) ctl.abort();
+    current = null; picture = null; lastRequest = null; ioFiles = [];
+    $('ioInput').value = ''; $('ioExLink').value = ''; $('ioConsentBox').checked = false;
+    renderFiles(); showError('');
+    $('ioOut').style.display = 'none'; $('ioClarify').style.display = 'none'; waiting(false); backToForm();
+  }
+
+  // ---------- downloads ----------
+  function wantBonus() { const r = document.querySelector('input[name="dlWhat"]:checked'); return r && r.value === 'both'; }
+  function downloadPdf() {
+    const bonus = $('ioBonus');
+    bonus.style.display = wantBonus() ? 'block' : 'none';
+    bonus.classList.toggle('print-break', wantBonus());
+    window.print();
+    setTimeout(() => { bonus.style.display = 'block'; bonus.classList.remove('print-break'); }, 500);
+  }
+  function fileName(ext) { return (current && current.title ? current.title : 'my-result').replace(/[^a-z0-9 _-]+/gi, '').trim().replace(/\s+/g, '-').slice(0, 60) + '.' + ext; }
+  function save(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
+  function downloadWord() {
+    let html = $('ioPaper').innerHTML;
+    if (picture) html = `<p><img src="data:${picture.type};base64,${picture.data}" width="500"></p>` + html;
+    if (wantBonus()) html += '<br style="page-break-before:always">' + $('ioBonus').innerHTML.replace(/<a [^>]*>/g, '<p>').replace(/<\/a>/g, '</p>');
+    const doc = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>body{font-family:Georgia,serif;font-size:12pt;line-height:1.5}h2,h3{font-family:Georgia,serif;color:#2a1442}table{border-collapse:collapse}td,th{border:1px solid #999;padding:4px 6px}</style></head><body>${html}</body></html>`;
+    save(new Blob(['﻿', doc], { type: 'application/msword' }), fileName('doc'));
+  }
+  function downloadPicture() {
+    if (!picture) return;
+    const bytes = Uint8Array.from(atob(picture.data), (c) => c.charCodeAt(0));
+    save(new Blob([bytes], { type: picture.type }), fileName(picture.type.includes('jpeg') ? 'jpg' : 'png'));
+  }
+
+  // ---------- tap to enlarge ----------
+  function openLightbox() { if (!picture) return; $('ioLightImg').src = `data:${picture.type};base64,${picture.data}`; $('ioLightbox').style.display = 'flex'; }
+  function closeLightbox() { $('ioLightbox').style.display = 'none'; }
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLightbox(); });
+
+  // ---------- grows the frame on the website to fit ----------
+  function sendHeight() {
+    requestAnimationFrame(() => {
+      // measure the card itself, so the frame can shrink back as well as grow
+      const card = document.getElementById('ioCard');
+      const h = Math.ceil(card ? card.getBoundingClientRect().height : document.body.scrollHeight);
+      try { window.parent.postMessage({ type: 'lwio-height', h }, '*'); } catch (e) {}
+    });
+  }
+  if (window.ResizeObserver) { try { new ResizeObserver(sendHeight).observe(document.getElementById('ioCard')); } catch (e) {} }
+  window.addEventListener('load', sendHeight);
+  window.addEventListener('resize', sendHeight);
+</script>
+</body>
+</html>
