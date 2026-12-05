@@ -269,7 +269,8 @@
   .btn-act { font-size: 15px; padding: 11px 16px; text-decoration: none; display:inline-flex; align-items:center; justify-content:center; white-space: nowrap; }
   .btn-act.btn-gold { padding: 11px 24px; }
   @media (max-width: 560px) { .action-row { grid-template-columns: 1fr 1fr; width: 100%; } .btn-act { width: 100%; } }
-  #ioForm .example-box { margin: 0 auto 10px; max-width: 760px; }
+  #ioForm .example-box { margin: 0 auto 10px; max-width: 760px; padding: 8px 10px; }
+  #ioForm .example-box .ex-hint { margin-top: 4px; font-size: 12.5px; }
   #ioForm .file-name:empty { display:none; }
   .result {
     display: none;
@@ -390,6 +391,10 @@
     <textarea id="ioInput"></textarea>
     <p class="examples">Try: <i>a picture of a lion</i> &middot; <i>update my resume for this job</i> &middot; <i>a new way to cook chicken</i> &middot; or paste a picture into the box</p>
 
+    <div class="example-box" id="ioExBox">
+      <input type="url" id="ioExLink" inputmode="url" autocomplete="off" aria-label="Paste a link">
+      <p class="ex-hint">Paste a link above: a job posting, a recipe page, or a picture you want it to look like.</p>
+    </div>
     <div class="action-row">
       <button class="btn btn-gold btn-act" id="ioMakeBtn" onclick="makeIt()">Make It</button>
       <button class="btn btn-outline btn-act" id="ioUploadBtn" onclick="document.getElementById('ioFile').click()">&#128206; Upload</button>
@@ -397,11 +402,6 @@
       <a class="btn btn-outline btn-act" href="see-all-you-can-do.html" target="_blank" rel="noopener">&#10024; See Examples</a>
     </div>
 
-    <div class="example-box" id="ioExBox">
-      <label class="ex-label" for="ioExLink">Paste a link that goes with your request</label>
-      <input type="url" id="ioExLink" inputmode="url" autocomplete="off">
-      <p class="ex-hint">Like a job posting, a recipe page, or a picture you want it to look like. If a site won't open, a screenshot works too.</p>
-    </div>
     <input type="file" id="ioFile" hidden multiple accept=".pdf,.docx,.txt,image/*" onchange="addFiles(this)">
     <ul class="file-list" id="ioFileList"></ul>
     <div class="file-name" id="ioFileNote"></div>
@@ -441,6 +441,8 @@
     const box = $('ioExBox'), btn = $('ioExToggle');
     const open = box.style.display === 'block';
     box.style.display = open ? 'none' : 'block';
+    document.querySelector('#ioForm .examples').style.display = open ? 'block' : 'none';
+    if (!open) $('ioExLink').focus();
     btn.innerHTML = open ? '&#128279; Add Link' : '&#128279; Hide Link';
     sendHeight();
   }
