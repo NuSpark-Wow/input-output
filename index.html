@@ -285,7 +285,7 @@
   }
 
   .file-list li { gap: 10px; }
-  .consent { display:none; max-width: 520px; margin: 4px auto 12px; font-size: 13.5px; text-align: left; align-items: flex-start; gap: 8px; }
+  .consent { display:none; max-width: 520px; margin: 2px auto 8px; font-size: 12.5px; opacity: .85; text-align: center; }
   .consent input { margin-top: 3px; accent-color: var(--gold); width: 18px; height: 18px; flex: none; }
   .error { color: #ffd2d2; font-size: 14px; min-height: 0; margin: 4px auto 8px; max-width: 600px; }
 
@@ -365,9 +365,10 @@
   .t-msg { font-size: 13.5px; color: var(--gold-soft); margin-top: 8px; min-height: 0; }
 
   /* tap-to-enlarge pictures */
-  .lightbox { position: fixed; inset: 0; background: rgba(8,3,16,.92); display:none; align-items:center; justify-content:center; flex-direction: column; gap: 12px; z-index: 9999; padding: 16px; }
-  .lightbox img { max-width: 100%; max-height: 82vh; border-radius: 10px; }
-  .lightbox .x { position:absolute; top: 10px; right: 14px; background:none; border:0; color:#fff; font-size: 36px; cursor:pointer; line-height:1; }
+  .lightbox { position: absolute; left: 0; right: 0; top: 0; background: rgba(8,3,16,.92); display:none; z-index: 9999; padding: 0 12px; }
+  .lb-inner { position: relative; display:flex; flex-direction: column; align-items:center; gap: 12px; max-width: 1100px; margin: 0 auto; padding: 50px 0 20px; }
+  .lightbox img { width: 100%; height: auto; border-radius: 10px; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
+  .lightbox .x { position:absolute; top: 4px; right: 0; background: rgba(0,0,0,.5); border:0; color:#fff; font-size: 34px; width: 44px; height: 44px; border-radius: 50%; cursor:pointer; line-height:1; }
 
   @media print {
     body * { visibility: hidden !important; }
@@ -405,7 +406,7 @@
     <input type="file" id="ioFile" hidden multiple accept=".pdf,.docx,.txt,image/*" onchange="addFiles(this)">
     <ul class="file-list" id="ioFileList"></ul>
     <div class="file-name" id="ioFileNote"></div>
-    <label class="consent" id="ioConsent"><input type="checkbox" id="ioConsentBox"> <span>If a photo shows a person, it's me, or I have their permission to use it.</span></label>
+    <p class="consent" id="ioConsent">Using a photo of a person? Please make sure it's you, or you have their permission.</p>
     <div class="error" id="ioError"></div>
   </div>
 
@@ -421,9 +422,11 @@
 </section>
 
 <div class="lightbox" id="ioLightbox" onclick="if(event.target===this)closeLightbox()">
-  <button class="x" aria-label="Close" onclick="closeLightbox()">&times;</button>
-  <img id="ioLightImg" alt="">
-  <button class="btn btn-gold btn-small" id="ioLightDl" onclick="downloadPicture()">Download Picture</button>
+  <div class="lb-inner" id="ioLbInner" onclick="if(event.target===this)closeLightbox()">
+    <button class="x" aria-label="Close" onclick="closeLightbox()">&times;</button>
+    <img id="ioLightImg" alt="" onclick="closeLightbox()">
+    <button class="btn btn-gold btn-small" id="ioLightDl" onclick="downloadPicture()">Download Picture</button>
+  </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
@@ -517,7 +520,7 @@
     const btn = $('ioUploadBtn');
     btn.textContent = ioFiles.length ? '\u{1F4CE} Add More' : '\u{1F4CE} Upload';
     btn.disabled = ioFiles.length >= MAX_FILES; btn.style.opacity = btn.disabled ? '0.5' : '1';
-    $('ioConsent').style.display = ioFiles.some((f) => f.type.startsWith('image/')) ? 'flex' : 'none';
+    $('ioConsent').style.display = ioFiles.some((f) => f.type.startsWith('image/')) ? 'block' : 'none';
     sendHeight();
   }
   function toBase64(file) {
@@ -560,7 +563,6 @@
     const text = $('ioInput').value.trim();
     if (!extra) {
       if (!text && !ioFiles.length) { showError('Tell Mr. Paul what you need, or upload a file, then tap Make It.'); return; }
-      if ($('ioConsent').style.display === 'flex' && !$('ioConsentBox').checked) { showError('Please check the photo permission box first.'); return; }
       let files = [];
       try { files = await packFiles(); } catch { showError('One of the files couldn\'t be read. Try a PDF or a photo instead.'); return; }
       lastRequest = { request: text, example: $('ioExLink').value.trim(), files };
@@ -803,7 +805,7 @@
   function startOver() {
     if (ctl) ctl.abort();
     current = null; picture = null; lastRequest = null; ioFiles = [];
-    $('ioInput').value = ''; $('ioExLink').value = ''; $('ioConsentBox').checked = false;
+    $('ioInput').value = ''; $('ioExLink').value = '';
     renderFiles(); showError('');
     $('ioOut').style.display = 'none'; $('ioClarify').style.display = 'none'; waiting(false); backToForm();
   }
@@ -833,7 +835,17 @@
   }
 
   // ---------- tap to enlarge ----------
-  function openLightbox() { if (!picture) return; $('ioLightImg').src = `data:${picture.type};base64,${picture.data}`; $('ioLightbox').style.display = 'flex'; }
+  // Opens the big picture right where the small one is (the widget sits in a tall frame,
+  // so a centered pop-up could land off-screen).
+  function openLightbox() {
+    if (!picture) return;
+    const lb = $('ioLightbox'), small = $('ioPicImg');
+    $('ioLightImg').src = `data:${picture.type};base64,${picture.data}`;
+    const top = small ? small.getBoundingClientRect().top + window.scrollY : 0;
+    lb.style.height = Math.max(document.documentElement.scrollHeight, top + 1400) + 'px';
+    $('ioLbInner').style.marginTop = Math.max(0, top - 60) + 'px';
+    lb.style.display = 'block';
+  }
   function closeLightbox() { $('ioLightbox').style.display = 'none'; }
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLightbox(); });
 
