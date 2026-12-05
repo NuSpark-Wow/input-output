@@ -134,7 +134,7 @@
   h2 {
     font-family: 'Fraunces', Georgia, serif;
     color: #fff;
-    font-size: clamp(32px, 8vw, 52px);
+    font-size: clamp(28px, 6vw, 38px);
     line-height: 1.1;
     margin-bottom: 8px;
   }
@@ -142,9 +142,9 @@
   .tagline {
     font-family: 'Fraunces', Georgia, serif;
     color: var(--gold-soft);
-    font-size: clamp(18px, 4.5vw, 24px);
+    font-size: clamp(16px, 3.6vw, 19px);
     font-weight: 600;
-    margin-bottom: 10px;
+    margin-bottom: 16px;
   }
   .sub {
     font-size: clamp(15px, 3.8vw, 18px);
@@ -261,6 +261,14 @@
   }
   .enhanced b { color: var(--gold); }
   .btn-make { margin-top: 4px; }
+  .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  #ioInput { min-height: 84px; }
+  .action-row { display:grid; grid-template-columns: repeat(4, auto); justify-content: center; gap: 10px; margin: 4px auto 12px; max-width: 760px; }
+  .btn-act { font-size: 15px; padding: 11px 16px; text-decoration: none; display:inline-flex; align-items:center; justify-content:center; white-space: nowrap; }
+  .btn-act.btn-gold { padding: 11px 24px; }
+  @media (max-width: 560px) { .action-row { grid-template-columns: 1fr 1fr; width: 100%; } .btn-act { width: 100%; } }
+  #ioForm .example-box { margin: 0 auto 10px; max-width: 760px; }
+  #ioForm .file-name:empty { display:none; }
   .result {
     display: none;
     text-align: left;
@@ -374,33 +382,28 @@
   <div class="eyebrow">Learn...Wow! Make It</div>
   <h2>Input <span class="arrow">&rarr;</span> Output</h2>
   <p class="tagline">Describe It. Upload It. Get It Back.</p>
-  <p class="sub">Tell Mr. Paul what you need, or upload a file or photo. See it on screen, make it yours, then download it.</p>
-
   <div id="ioForm">
-    <label class="label" for="ioInput">What do you need?</label>
+    <label class="sr-only" for="ioInput">What do you need?</label>
     <textarea id="ioInput"></textarea>
-    <p class="examples">Try: <i>Make me a picture of a lion</i> &middot; <i>Update my resume for this job</i> &middot; <i>A new way to cook chicken</i><br><span style="opacity:.8">Tip: you can paste a picture right into the box, or drag files onto it.</span></p>
+    <p class="examples">Try: <i>a picture of a lion</i> &middot; <i>update my resume for this job</i> &middot; <i>a new way to cook chicken</i> &middot; or paste a picture into the box</p>
 
-    <div class="example-wrap">
-      <button type="button" class="example-toggle" id="ioExToggle" onclick="toggleExample()">+ Add a link (optional)</button>
-      <div class="example-box" id="ioExBox">
-        <label class="ex-label" for="ioExLink">Paste a link that goes with your request</label>
-        <input type="url" id="ioExLink" inputmode="url" autocomplete="off">
-        <p class="ex-hint">Like a job posting, a recipe page, or a picture you want it to look like. If a site won't open, a screenshot works too: add it with Upload Files.</p>
-      </div>
+    <div class="action-row">
+      <button class="btn btn-gold btn-act" id="ioMakeBtn" onclick="makeIt()">Make It</button>
+      <button class="btn btn-outline btn-act" id="ioUploadBtn" onclick="document.getElementById('ioFile').click()">&#128206; Upload</button>
+      <button class="btn btn-outline btn-act" id="ioExToggle" onclick="toggleExample()">&#128279; Add Link</button>
+      <a class="btn btn-outline btn-act" href="see-all-you-can-do.html" target="_blank" rel="noopener">&#10024; See Examples</a>
     </div>
 
-    <div class="buttons small">
-      <button class="btn btn-outline" id="ioUploadBtn" onclick="document.getElementById('ioFile').click()">&#128206; Upload Files or Photos</button>
+    <div class="example-box" id="ioExBox">
+      <label class="ex-label" for="ioExLink">Paste a link that goes with your request</label>
+      <input type="url" id="ioExLink" inputmode="url" autocomplete="off">
+      <p class="ex-hint">Like a job posting, a recipe page, or a picture you want it to look like. If a site won't open, a screenshot works too.</p>
     </div>
     <input type="file" id="ioFile" hidden multiple accept=".pdf,.docx,.txt,image/*" onchange="addFiles(this)">
     <ul class="file-list" id="ioFileList"></ul>
-    <div class="file-name" id="ioFileNote">Up to 4 files or photos &middot; multi-page documents are fine</div>
+    <div class="file-name" id="ioFileNote"></div>
     <label class="consent" id="ioConsent"><input type="checkbox" id="ioConsentBox"> <span>If a photo shows a person, it's me, or I have their permission to use it.</span></label>
     <div class="error" id="ioError"></div>
-    <div class="buttons">
-      <button class="btn btn-gold btn-make" id="ioMakeBtn" onclick="makeIt()">Make It</button>
-    </div>
   </div>
 
   <div class="wait" id="ioWait">
@@ -413,7 +416,6 @@
 
   <div class="out" id="ioOut"></div>
 
-  <a class="see-all" href="see-all-you-can-do.html" target="_blank" rel="noopener">See all you can do &rarr;</a>
   <p class="enhanced"><b>Enhanced AI:</b> you get what you asked for, plus ideas you didn't think of.</p>
 </section>
 
@@ -438,7 +440,7 @@
     const box = $('ioExBox'), btn = $('ioExToggle');
     const open = box.style.display === 'block';
     box.style.display = open ? 'none' : 'block';
-    btn.textContent = open ? '+ Add a link (optional)' : '− Hide the example';
+    btn.innerHTML = open ? '&#128279; Add Link' : '&#128279; Hide Link';
     sendHeight();
   }
 
@@ -488,7 +490,7 @@
     if (!files.length) return;
     e.preventDefault();
     addFileList(files);
-    $('ioFileNote').textContent = files.length === 1 ? 'Picture added. Paste or upload more, up to 4.' : 'Pictures added.';
+    $('ioFileNote').textContent = 'Picture added. Up to 4 files or photos.';
   });
   const dropZone = () => $('ioInput');
   ['dragenter', 'dragover'].forEach((ev) => document.addEventListener(ev, (e) => {
@@ -500,7 +502,7 @@
     if (ev === 'drop' && e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); addFileList(Array.from(e.dataTransfer.files)); }
   }));
 
-  function removeFile(i) { ioFiles.splice(i, 1); $('ioFileNote').textContent = 'Up to 4 files or photos · multi-page documents are fine'; renderFiles(); }
+  function removeFile(i) { ioFiles.splice(i, 1); $('ioFileNote').textContent = ''; renderFiles(); }
   function renderFiles() {
     const list = $('ioFileList'); list.innerHTML = '';
     ioFiles.forEach((f, i) => {
@@ -510,7 +512,7 @@
       li.appendChild(name); li.appendChild(x); list.appendChild(li);
     });
     const btn = $('ioUploadBtn');
-    btn.textContent = ioFiles.length ? '+ Add Another' : '\u{1F4CE} Upload Files or Photos';
+    btn.textContent = ioFiles.length ? '\u{1F4CE} Add More' : '\u{1F4CE} Upload';
     btn.disabled = ioFiles.length >= MAX_FILES; btn.style.opacity = btn.disabled ? '0.5' : '1';
     $('ioConsent').style.display = ioFiles.some((f) => f.type.startsWith('image/')) ? 'flex' : 'none';
     sendHeight();
